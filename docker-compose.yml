@@ -1,0 +1,162 @@
+version: '3.8'
+
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: securechat-mysql
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${DB_NAME}
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./SQL.sql:/docker-entrypoint-initdb.d/init.sql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: securechat-redis
+    restart: always
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  node:
+    build: .
+    container_name: securechat-node
+    restart: always
+    ports:
+      - "3000:3000"
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      PORT: 3000
+      NODE_ENV: ${NODE_ENV:-development}
+      DB_HOST: mysql
+      DB_USER: root
+      DB_PASS: ${MYSQL_ROOT_PASSWORD}
+      DB_NAME: ${DB_NAME}
+      JWT_SECRET: ${JWT_SECRET}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN}
+      GCS_PROJECT_ID: ${GCS_PROJECT_ID}
+      GCS_BUCKET_NAME: ${GCS_BUCKET_NAME}
+      GCS_KEYFILE: ${GCS_KEYFILE}
+      TRANSLATION_API_URL: ${TRANSLATION_API_URL}
+      TRANSLATION_API_KEY: ${TRANSLATION_API_KEY}
+      STUN_SERVERS: ${STUN_SERVERS}
+      TURN_SERVERS: ${TURN_SERVERS}
+      TURN_USERNAME: ${TURN_USERNAME}
+      TURN_PASSWORD: ${TURN_PASSWORD}
+      RATE_LIMIT_WINDOW_MS: ${RATE_LIMIT_WINDOW_MS}
+      RATE_LIMIT_MAX_REQUESTS: ${RATE_LIMIT_MAX_REQUESTS}
+      SSL_KEY_PATH: ${SSL_KEY_PATH}
+      SSL_CERT_PATH: ${SSL_CERT_PATH}
+      LOG_LEVEL: ${LOG_LEVEL}
+      FRONTEND_URL: ${FRONTEND_URL}
+      PSTN_PROVIDER: ${PSTN_PROVIDER}
+      TWILIO_ACCOUNT_SID: ${TWILIO_ACCOUNT_SID}
+      TWILIO_AUTH_TOKEN: ${TWILIO_AUTH_TOKEN}
+      TWILIO_PHONE_NUMBER: ${TWILIO_PHONE_NUMBER}
+      PSTN_DEFAULT_FROM_NUMBER: ${PSTN_DEFAULT_FROM_NUMBER}
+      PSTN_WEBHOOK_BASE_URL: ${PSTN_WEBHOOK_BASE_URL}
+      VONAGE_API_KEY: ${VONAGE_API_KEY}
+      VONAGE_API_SECRET: ${VONAGE_API_SECRET}
+      VONAGE_APPLICATION_ID: ${VONAGE_APPLICATION_ID}
+      VONAGE_PRIVATE_KEY_PATH: ${VONAGE_PRIVATE_KEY_PATH}
+      VONAGE_PHONE_NUMBER: ${VONAGE_PHONE_NUMBER}
+    volumes:
+      - .:/app
+      - ./keys:/app/keys:ro
+    working_dir: /app
+    command: ["node", "server.js"]
+
+  libretranslate:
+    image: libretranslate/libretranslate:latest
+    container_name: securechat-translate
+    restart: always
+    ports:
+      - "5000:5000"
+    environment:
+      LT_LOAD_ONLY: en,es,fr,de,zh,ja,ko,ar,hi,ru
+    volumes:
+      - libretranslate_data:/home/libretranslate/.local/share/libretranslate
+
+  # SIP Gateway for PSTN (Free alternative to Twilio/Vonage)
+  # Uses Asterisk with SIP.js for WebRTC-to-PSTN bridging
+  asterisk:
+    image: dougbtv/asterisk:latest
+    container_name: securechat-asterisk
+    restart: always
+    ports:
+      - "5060:5060/udp"   # SIP signaling
+      - "5060:5060/tcp"   # SIP signaling (TCP)
+      - "5061:5061/tcp"   # SIP over TLS
+      - "8088:8088"       # ARI HTTP
+      - "8089:8089"       # ARI WebSocket
+      - "10000-10100:10000-10100/udp"  # RTP media range
+    environment:
+      ASTERISK_HTTP_USER: asterisk
+      ASTERISK_HTTP_PASSWORD: asterisk
+      ASTERISK_SIP_PORT: 5060
+      ASTERISK_RTP_START: 10000
+      ASTERISK_RTP_END: 10100
+    volumes:
+      - ./asterisk:/etc/asterisk
+      - asterisk_sounds:/var/lib/asterisk/sounds
+      - asterisk_recordings:/var/spool/asterisk/recording
+    healthcheck:
+      test: ["CMD", "asterisk", "-rx", "core show version"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    profiles: ["pstn"]  # Optional profile - only start with --profile pstn
+
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: securechat-prometheus
+    restart: always
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml
+      - prometheus_data:/prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+
+  grafana:
+    image: grafana/grafana:latest
+    container_name: securechat-grafana
+    restart: always
+    ports:
+      - "3001:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD}
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./grafana-datasources.yml:/etc/grafana/provisioning/datasources/datasources.yml
+
+volumes:
+  mysql_data:
+  redis_data:
+  libretranslate_data:
+  prometheus_data:
+  grafana_data:
+  asterisk_sounds:
+  asterisk_recordings:

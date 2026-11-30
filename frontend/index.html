@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Secure Chat App</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="auth">
+    <h1>🔐 Secure Chat</h1>
+    <div class="auth-tabs">
+      <button class="tab-btn active" onclick="showTab('login')">Login</button>
+      <button class="tab-btn" onclick="showTab('register')">Register</button>
+    </div>
+    <div id="login-form" class="auth-form">
+      <input type="text" id="username" placeholder="Username">
+      <input type="password" id="password" placeholder="Password">
+      <button onclick="login()">Login</button>
+    </div>
+    <div id="register-form" class="auth-form" style="display:none;">
+      <input type="text" id="reg-username" placeholder="Username">
+      <input type="password" id="reg-password" placeholder="Password">
+      <select id="reg-language">
+        <option value="en">English</option>
+        <option value="es">Spanish</option>
+        <option value="fr">French</option>
+        <option value="de">German</option>
+        <option value="zh">Chinese</option>
+        <option value="ja">Japanese</option>
+        <option value="ko">Korean</option>
+        <option value="ar">Arabic</option>
+        <option value="hi">Hindi</option>
+        <option value="ru">Russian</option>
+      </select>
+      <button onclick="register()">Register</button>
+    </div>
+  </div>
+
+  <div id="chat" style="display:none;">
+    <header class="chat-header">
+      <div class="sidebar-toggle" onclick="toggleSidebar()">☰</div>
+      <h2 id="chat-title">Secure Chat</h2>
+      <div class="header-actions">
+        <select id="language-select" onchange="updateLanguage(this.value)" title="Your language"></select>
+        <button onclick="createGroup()" title="New Group">➕</button>
+        <button onclick="logout()" title="Logout">🚪</button>
+      </div>
+    </header>
+
+    <div class="chat-container">
+      <aside id="sidebar" class="sidebar">
+        <div class="sidebar-tabs">
+          <button class="sidebar-tab active" onclick="showSidebarTab('chats')">💬 Chats</button>
+          <button class="sidebar-tab" onclick="showSidebarTab('groups')">👥 Groups</button>
+          <button class="sidebar-tab" onclick="showSidebarTab('contacts')">👤 Contacts</button>
+          <button class="sidebar-tab" onclick="showSidebarTab('stickers')">🎭 Stickers</button>
+          <button class="sidebar-tab" onclick="showSidebarTab('werun')">🏃 WeRun</button>
+          <button class="sidebar-tab" onclick="showSidebarTab('pstn')">📞 PSTN</button>
+        </div>
+        <div id="chats-panel" class="sidebar-panel">
+          <div id="contacts-list"></div>
+        </div>
+        <div id="groups-panel" class="sidebar-panel" style="display:none;">
+          <div id="groups-list"></div>
+        </div>
+        <div id="contacts-panel" class="sidebar-panel" style="display:none;">
+          <div id="contacts-search">
+            <input type="text" placeholder="Search users..." oninput="searchUsers(this.value)">
+          </div>
+          <div id="users-list"></div>
+        </div>
+        <div id="stickers-panel" class="sidebar-panel" style="display:none;"></div>
+        <div id="werun-panel" class="sidebar-panel" style="display:none;">
+          <div class="werun-stats">
+            <div class="stat"><span id="today-steps">0</span> Steps Today</div>
+            <div class="stat"><span id="weekly-steps">0</span> This Week</div>
+            <div class="stat"><span id="user-rank">-</span> Rank</div>
+          </div>
+          <div id="challenges-list"></div>
+          <button onclick="syncSteps()">🔄 Sync Steps</button>
+        </div>
+        <div id="pstn-panel" class="sidebar-panel" style="display:none;">
+          <div class="pstn-balance">
+            <h4>💰 Balance: <span id="pstn-balance">$0.00</span></h4>
+            <div class="pstn-add-funds">
+              <input type="number" id="pstn-add-amount" placeholder="Amount ($)" min="1" step="0.01">
+              <button onclick="addPSTNFunds()">Add Funds</button>
+            </div>
+          </div>
+          <div id="pstn-dialer" class="pstn-dialer">
+            <h4>📞 Make a Call</h4>
+            <input type="tel" id="pstn-number" placeholder="+15551234567" oninput="formatPhoneNumber(this)">
+            <label><input type="checkbox" id="pstn-record"> Record call</label>
+            <button onclick="makePSTNCall()" class="pstn-call-btn">📞 Call</button>
+          </div>
+          <div id="pstn-call-controls" class="pstn-call-controls" style="display:none;">
+            <div id="pstn-call-status" class="pstn-call-status">Connecting...</div>
+            <button onclick="hangupPSTNCall()" class="pstn-hangup-btn">🔴 End Call</button>
+          </div>
+          <div class="pstn-history">
+            <h4>📋 Call History</h4>
+            <div id="pstn-call-history"></div>
+          </div>
+          <div class="pstn-transactions">
+            <h4>💳 Transactions</h4>
+            <div id="transactions-list"></div>
+          </div>
+        </div>
+      </aside>
+
+      <main class="chat-main">
+        <div id="messages" class="messages-container"></div>
+        <div id="typing-indicator" class="typing-indicator"></div>
+        <div class="message-input">
+          <div class="input-tools">
+            <button id="emoji-btn" title="Emoji">😊</button>
+            <button id="sticker-btn" onclick="toggleStickerPicker()" title="Stickers">🎭</button>
+            <button id="file-btn" onclick="document.getElementById('file-input').click()" title="Attach File">📎</button>
+            <button id="location-btn" onclick="shareLocation()" title="Share Location">📍</button>
+            <button id="voice-btn" onclick="recordVoice()" title="Voice Message">🎤</button>
+            <button id="call-btn" onclick="startCall(currentChat.targetUserId, 'voice')" title="Voice Call">📞</button>
+            <button id="video-btn" onclick="startCall(currentChat.targetUserId, 'video')" title="Video Call">📹</button>
+          </div>
+          <textarea id="message" placeholder="Type your message..." rows="1"></textarea>
+          <div class="input-actions">
+            <button onclick="sendMessage()">Send</button>
+          </div>
+          <input type="file" id="file-input" style="display:none;" onchange="uploadFile()">
+        </div>
+      </main>
+    </div>
+
+    <div id="sticker-picker" class="sticker-picker" style="display:none;">
+      <div id="sticker-picker-content"></div>
+    </div>
+  </div>
+
+  <div id="call-modal" class="modal" style="display:none;">
+    <div class="modal-content call-modal">
+      <div class="call-header">
+        <span id="call-status">Connecting...</span>
+        <button onclick="endCall()" class="end-call-btn">✕ End Call</button>
+      </div>
+      <div class="call-videos">
+        <video id="local-video" autoplay muted playsinline></video>
+        <video id="remote-video" autoplay playsinline></video>
+      </div>
+      <div class="call-controls">
+        <button onclick="toggleMute()">🔇 Mute</button>
+        <button onclick="toggleVideo()">📹 Video</button>
+        <button onclick="switchCamera()">🔄 Switch</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@joeattardi/emoji-button@4.6.2/dist/index.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

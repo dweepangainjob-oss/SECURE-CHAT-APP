@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Admin Dashboard</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="admin-login" class="admin-container">
+    <h1>🛡 Admin Login</h1>
+    <input type="text" id="admin-username" placeholder="Admin Username">
+    <input type="password" id="admin-password" placeholder="Password">
+    <button onclick="adminLogin()">Login</button>
+  </div>
+
+  <div id="admin-dashboard" class="admin-container" style="display:none;">
+    <header class="admin-header">
+      <h1>🛡 Admin Dashboard</h1>
+      <button onclick="logout()">Logout</button>
+    </header>
+
+    <nav class="admin-nav">
+      <button class="admin-nav-btn active" onclick="showAdminTab('users')">👥 Users</button>
+      <button class="admin-nav-btn" onclick="showAdminTab('messages')">💬 Messages</button>
+      <button class="admin-nav-btn" onclick="showAdminTab('voices')">🎙 Voices</button>
+      <button class="admin-nav-btn" onclick="showAdminTab('groups')">👥 Groups</button>
+      <button class="admin-nav-btn" onclick="showAdminTab('stickers')">🎭 Stickers</button>
+      <button class="admin-nav-btn" onclick="showAdminTab('calls')">📞 Calls</button>
+      <button class="admin-nav-btn" onclick="showAdminTab('werun')">🏃 WeRun</button>
+      <button class="admin-nav-btn" onclick="showAdminTab('pstn')">📞 PSTN</button>
+    </nav>
+
+    <section id="users-tab" class="admin-tab">
+      <h2>👥 Users</h2>
+      <div id="user-list" class="admin-section"></div>
+    </section>
+
+    <section id="messages-tab" class="admin-tab" style="display:none;">
+      <h2>💬 Messages</h2>
+      <div id="message-list" class="admin-section"></div>
+    </section>
+
+    <section id="voices-tab" class="admin-tab" style="display:none;">
+      <h2>🎙 Voice Uploads</h2>
+      <div id="voice-list" class="admin-section"></div>
+    </section>
+
+    <section id="groups-tab" class="admin-tab" style="display:none;">
+      <h2>👥 Groups</h2>
+      <div id="group-list" class="admin-section"></div>
+    </section>
+
+    <section id="stickers-tab" class="admin-tab" style="display:none;">
+      <h2>🎭 Stickers</h2>
+      <form id="create-sticker-form" class="admin-form">
+        <input type="text" name="name" placeholder="Sticker Name" required>
+        <input type="text" name="pack" placeholder="Pack Name" required>
+        <input type="text" name="keywords" placeholder="Keywords (comma separated)">
+        <input type="file" name="image" accept="image/*" required>
+        <button type="submit">Create Sticker</button>
+      </form>
+      <div id="sticker-list" class="admin-section"></div>
+    </section>
+
+    <section id="calls-tab" class="admin-tab" style="display:none;">
+      <h2>📞 Call Logs</h2>
+      <div id="call-list" class="admin-section"></div>
+    </section>
+
+    <section id="werun-tab" class="admin-tab" style="display:none;">
+      <h2>🏃 WeRun Challenges</h2>
+      <form id="create-challenge-form" class="admin-form">
+        <input type="text" name="name" placeholder="Challenge Name" required>
+        <textarea name="description" placeholder="Description"></textarea>
+        <input type="date" name="start_date" required>
+        <input type="date" name="end_date" required>
+        <input type="number" name="target_steps" placeholder="Target Steps" required>
+        <button type="submit">Create Challenge</button>
+      </form>
+      <div id="challenge-list" class="admin-section"></div>
+    </section>
+
+    <section id="pstn-tab" class="admin-tab" style="display:none;">
+      <h2>📞 PSTN Call Logs</h2>
+      <div id="pstn-call-list" class="admin-section"></div>
+
+      <h2>💰 User Balances</h2>
+      <div id="pstn-balance-list" class="admin-section"></div>
+
+      <h2>💳 Transactions</h2>
+      <div id="pstn-transaction-list" class="admin-section"></div>
+    </section>
+  </div>
+
+  <script src="admin.js"></script>
+  <script>
+    function showAdminTab(tab) {
+      document.querySelectorAll('.admin-tab').forEach(t => t.style.display = 'none');
+      document.querySelectorAll('.admin-nav-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById(tab + '-tab').style.display = 'block';
+      event.target.classList.add('active');
+    }
+
+    function logout() {
+      localStorage.removeItem('adminToken');
+      location.reload();
+    }
+  </script>
+</body>
+</html>

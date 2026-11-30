@@ -1,0 +1,46 @@
+# Git
+.git
+.gitignore
+
+# Dependencies
+node_modules
+
+# Logs
+logs
+*.log
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# IDE
+.vscode
+.idea
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Keys (only copy public/private pem)
+keys/*
+!keys/public.pem
+!keys/private.pem
+
+# Test
+test
+coverage
+
+# Docker
+.docker
+docker-compose.override.yml
+
+# Documentation
+*.md
+!README.md
+
+# Misc
+*.tmp
+*.temp
